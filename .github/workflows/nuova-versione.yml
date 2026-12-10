@@ -1,0 +1,102 @@
+name: Nuova versione della mod
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Versione da analizzare anche se già tradotta (es. v0.2.0-beta.38)
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: Elekid123/RLCareerHub-releases
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ultima versione della mod
+        id: versione
+        env:
+          FORZA: ${{ inputs.tag }}
+        run: |
+          tag=$(gh release list -R "$UPSTREAM" --limit 1 --json tagName --jq '.[0].tagName')
+          [ -n "$FORZA" ] && tag="$FORZA"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -n "$FORZA" ]; then
+            echo "nuova=si" >> "$GITHUB_OUTPUT"
+          elif gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -qxE "${tag//./\\.}(-[0-9]+)?"; then
+            echo "Traduzione già pubblicata per $tag"; echo "nuova=no" >> "$GITHUB_OUTPUT"
+          elif gh issue list --state all --search "in:title \"Nuova versione della mod: $tag\"" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Issue già aperta per $tag"; echo "nuova=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "nuova=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Estrai le frasi nuove e prova il patcher
+        if: steps.versione.outputs.nuova == 'si'
+        id: analisi
+        env:
+          TAG: ${{ steps.versione.outputs.tag }}
+        run: |
+          sudo apt-get install -y -qq libarchive-tools >/dev/null
+          mkdir -p /tmp/mod && cd /tmp/mod
+          gh release download "$TAG" -R "$UPSTREAM" --pattern 'RLCareerHub-Setup-*.exe' --output setup.exe
+          bsdtar -xf setup.exe resources/app.asar
+          npx -y @electron/asar@3.2.17 extract resources/app.asar app
+          cd "$GITHUB_WORKSPACE"
+          echo "mancanti=$(node strumenti/nuove-frasi.js /tmp/mod/app/renderer/lang it.json /tmp/mod/nuove-frasi.json)" >> "$GITHUB_OUTPUT"
+          node build.js "${TAG#v}"
+          mkdir -p /tmp/prova/resources && cp /tmp/mod/resources/app.asar /tmp/prova/resources/
+          boot=$(grep -oE -- '-e "[^"]+"' RL-Career-Hub-italiano.cmd | sed -E 's/^-e "//; s/"$//')
+          if node -e "$boot" "$PWD/RL-Career-Hub-italiano.cmd" /tmp/prova installa > /tmp/mod/patcher.txt 2>&1; then
+            echo "patcher=funziona" >> "$GITHUB_OUTPUT"
+          else
+            echo "patcher=NON funziona" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: steps.versione.outputs.nuova == 'si'
+        with:
+          name: nuove-frasi-${{ steps.versione.outputs.tag }}
+          path: |
+            /tmp/mod/nuove-frasi.json
+            /tmp/mod/patcher.txt
+
+      - name: Apri la issue
+        if: steps.versione.outputs.nuova == 'si'
+        env:
+          TAG: ${{ steps.versione.outputs.tag }}
+          MANCANTI: ${{ steps.analisi.outputs.mancanti }}
+          PATCHER: ${{ steps.analisi.outputs.patcher }}
+        run: |
+          {
+            echo "È uscita la versione [$TAG](https://github.com/$UPSTREAM/releases/tag/$TAG) di RL Career Hub."
+            echo
+            echo "- Frasi da tradurre: **$MANCANTI**"
+            echo "- Patcher sulla nuova versione: **$PATCHER**"
+            echo
+            echo "L'elenco completo, con spagnolo e francese ufficiali, è nell'artifact \`nuove-frasi-$TAG\` dell'[esecuzione]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo
+            echo "Dopo la traduzione: \`node build.js ${TAG#v} --pubblica\`."
+            echo
+            echo '<details><summary>Output del patcher</summary>'
+            echo
+            echo '```'
+            cat /tmp/mod/patcher.txt
+            echo '```'
+            echo '</details>'
+            echo
+            echo '<details><summary>Frasi nuove (inglese)</summary>'
+            echo
+            node -e 'for (const k of Object.keys(require("/tmp/mod/nuove-frasi.json"))) console.log("- " + JSON.stringify(k))' | head -c 50000
+            echo '</details>'
+          } > /tmp/issue.md
+          gh issue create --title "Nuova versione della mod: $TAG" --body-file /tmp/issue.md
