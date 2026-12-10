@@ -6,19 +6,37 @@ const crypto = require('crypto');
 const cp = require('child_process');
 
 const VERSIONE = '__VERSIONE__';
-const MARKER = '//' + '@@SEZIONE@@';
 const RELEASE_API = 'https://api.github.com/repos/phlex89/rlcareerhub-italiano/releases/latest';
-const ASSET = 'RL-Career-Hub-italiano.cmd';
 const fromCmd = typeof sezioni !== 'undefined';
-const [, appDir, mode] = process.argv.slice(1);
+const [, appArg, mode] = process.argv.slice(1);
+const appDir = path.resolve(appArg);
 const installDir = path.join(process.env.LOCALAPPDATA || '', 'RL Career Hub Italiano');
-let patcherCode = fromCmd ? sezioni[1].replace(/^\r?\n/, '') : fs.readFileSync(__filename, 'utf8');
-let itText = fromCmd ? sezioni[2].replace(/^\r?\n/, '') : fs.readFileSync(path.join(__dirname, 'it.js'), 'utf8');
-let version = VERSIONE;
+const patcherCode = fromCmd ? sezioni[1].replace(/^\r?\n/, '') : fs.readFileSync(__filename, 'utf8');
+let pack = JSON.parse(fromCmd ? sezioni[2] : fs.readFileSync(path.join(__dirname, 'it.json'), 'utf8'));
+let version = fromCmd ? VERSIONE : readVersion();
+let itText = wrap(pack);
 const EXE = 'RL Career Hub.exe';
 const exePath = path.join(appDir, EXE);
 const asarPath = path.join(appDir, 'resources', 'app.asar');
 const isWindows = process.platform === 'win32';
+const system32 = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
+
+function readVersion() {
+  try {
+    return fs.readFileSync(path.join(__dirname, 'versione.txt'), 'utf8').trim();
+  } catch (e) {
+    return VERSIONE;
+  }
+}
+
+function wrap(p) {
+  return "(function (g) {\n  'use strict';\n  var pack = " + JSON.stringify(p, null, 1) + ";\n  if (typeof module !== 'undefined' && module.exports) module.exports = pack;\n  else (g.I18N_PACKS = g.I18N_PACKS || {})['it'] = pack;\n})(typeof globalThis !== 'undefined' ? globalThis : this);\n";
+}
+
+function isValidPack(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).length < 1000) return false;
+  return Object.values(p).every(v => typeof v === 'string' || (v && typeof v.one === 'string' && typeof v.other === 'string' && Object.keys(v).length === 2));
+}
 
 function fail(msg) {
   throw new Error(msg);
@@ -75,7 +93,7 @@ function replaceOnce(text, re, fn, label) {
   return text.replace(re, fn);
 }
 
-function patch() {
+function preparePatch() {
   const buf = fs.readFileSync(asarPath);
   const { header, dataStart } = readHeader(asarPath);
   const dataLen = buf.length - dataStart;
@@ -115,7 +133,6 @@ function patch() {
       pages++;
     }
     if (!pages) fail('punto di aggancio non trovato (pagine).');
-    fs.copyFileSync(asarPath, asarPath + '.originale');
   }
   put('renderer/lang/it.js', itText);
 
@@ -129,17 +146,37 @@ function patch() {
   sizePickle.writeUInt32LE(4, 0);
   sizePickle.writeUInt32LE(headerPickle.length, 4);
   const tmp = asarPath + '.tmp';
-  fs.writeFileSync(tmp, Buffer.concat([sizePickle, headerPickle, buf.subarray(dataStart), ...appended]));
-  fs.renameSync(tmp, asarPath);
-  return firstTime;
+  fs.closeSync(fs.openSync(tmp, 'w'));
+  return {
+    firstTime,
+    write() {
+      if (firstTime) fs.copyFileSync(asarPath, asarPath + '.originale');
+      fs.writeFileSync(tmp, Buffer.concat([sizePickle, headerPickle, buf.subarray(dataStart), ...appended]));
+      fs.renameSync(tmp, asarPath);
+    },
+  };
+}
+
+function isAppRunning() {
+  if (!isWindows) return false;
+  try {
+    return cp.execFileSync(path.join(system32, 'tasklist.exe'), ['/FI', `IMAGENAME eq ${EXE}`, '/FI', `PID ne ${process.pid}`, '/NH'], { encoding: 'utf8' }).includes(EXE);
+  } catch (e) {
+    return false;
+  }
 }
 
 function closeApp() {
-  if (!isWindows) return;
-  try {
-    cp.execSync(`taskkill /F /FI "IMAGENAME eq ${EXE}" /FI "PID ne ${process.pid}"`, { stdio: 'ignore' });
-  } catch (e) {}
-  cp.execSync('ping -n 3 127.0.0.1', { stdio: 'ignore' });
+  if (!isAppRunning()) return;
+  const kill = force => {
+    try {
+      cp.execFileSync(path.join(system32, 'taskkill.exe'), [...(force ? ['/F'] : []), '/FI', `IMAGENAME eq ${EXE}`, '/FI', `PID ne ${process.pid}`], { stdio: 'ignore' });
+    } catch (e) {}
+  };
+  kill(false);
+  for (let i = 0; i < 10 && isAppRunning(); i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+  if (isAppRunning()) kill(true);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
 }
 
 function setItalianLanguage() {
@@ -150,25 +187,31 @@ function setItalianLanguage() {
   }
 }
 
+function writeAtomic(file, text) {
+  fs.writeFileSync(file + '.tmp', text);
+  fs.renameSync(file + '.tmp', file);
+}
+
 function saveFiles() {
   fs.mkdirSync(installDir, { recursive: true });
-  fs.writeFileSync(path.join(installDir, 'it.js'), itText);
-  fs.writeFileSync(path.join(installDir, 'patcher.js'), patcherCode);
+  writeAtomic(path.join(installDir, 'it.json'), JSON.stringify(pack));
+  writeAtomic(path.join(installDir, 'versione.txt'), version);
+  writeAtomic(path.join(installDir, 'patcher.js'), patcherCode);
 }
 
 function installShortcut() {
   const q = s => s.replace(/'/g, "''");
-  const args = `/c set ELECTRON_RUN_AS_NODE=1&& "${exePath}" "${path.join(installDir, 'patcher.js')}" "${appDir}" avvia`;
+  const args = `/c set ELECTRON_RUN_AS_NODE=1&& "${EXE}" "%LOCALAPPDATA%\\RL Career Hub Italiano\\patcher.js" . avvia`;
   const ps = [
     "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'RL Career Hub (italiano).lnk'))",
-    `$s.TargetPath='${q(process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe')}'`,
+    `$s.TargetPath='${q(path.join(system32, 'cmd.exe'))}'`,
     `$s.Arguments='${q(args)}'`,
     `$s.WorkingDirectory='${q(appDir)}'`,
     `$s.IconLocation='${q(exePath)},0'`,
     '$s.WindowStyle=7',
     '$s.Save()',
   ].join(';');
-  cp.execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { stdio: 'ignore' });
+  cp.execFileSync(path.join(system32, 'WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { stdio: 'ignore' });
 }
 
 async function downloadUpdate() {
@@ -177,18 +220,16 @@ async function downloadUpdate() {
     const res = await fetch(RELEASE_API, { headers, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return;
     const release = await res.json();
-    if (release.tag_name === 'v' + version) return;
-    const asset = (release.assets || []).find(a => a.name === ASSET);
+    const newVersion = String(release.tag_name || '').replace(/^v/, '');
+    if (!newVersion || newVersion === version) return;
+    const asset = (release.assets || []).find(a => a.name === 'it.json');
     if (!asset) return;
-    const text = await (await fetch(asset.browser_download_url, { headers, signal: AbortSignal.timeout(60000) })).text();
-    const parts = text.split(MARKER);
-    const found = parts.length === 3 && parts[1].match(/const VERSIONE = '([^']+)';/);
-    if (!found || found[1] === version || !parts[2].includes("['it'] = pack")) return;
-    patcherCode = parts[1].replace(/^\r?\n/, '');
-    itText = parts[2].replace(/^\r?\n/, '');
-    version = found[1];
+    const newPack = await (await fetch(asset.browser_download_url, { headers, signal: AbortSignal.timeout(30000) })).json();
+    if (!isValidPack(newPack)) return;
+    pack = newPack;
+    version = newVersion;
+    itText = wrap(pack);
     saveFiles();
-    console.log('Traduzione aggiornata alla versione ' + version);
   } catch (e) {}
 }
 
@@ -205,36 +246,45 @@ function explain(e) {
 }
 
 async function launch() {
-  try {
+  if (isUpToDate() || isAppRunning()) {
+    startApp();
     await downloadUpdate();
-    if (!isUpToDate()) {
-      console.log('Applico la traduzione italiana...');
-      closeApp();
-      patch();
-    }
+    return;
+  }
+  try {
+    preparePatch().write();
   } catch (e) {
     console.error(explain(e));
   }
   startApp();
+  await downloadUpdate();
 }
 
 function install() {
   try {
     console.log('RL Career Hub trovato in ' + appDir);
-    closeApp();
     if (isUpToDate()) console.log('L\'italiano è già installato e aggiornato.');
-    else console.log(patch() ? 'Italiano installato.' : 'Traduzione italiana aggiornata.');
-    setItalianLanguage();
-    if (process.env.LOCALAPPDATA) saveFiles();
-    if (isWindows) {
-      installShortcut();
-      console.log('Sul desktop trovi l\'icona "RL Career Hub (italiano)": apri sempre l\'app da lì, così l\'italiano si aggiorna e torna da solo dopo ogni aggiornamento.');
+    else {
+      const plan = preparePatch();
+      closeApp();
+      plan.write();
+      console.log(plan.firstTime ? 'Italiano installato.' : 'Traduzione italiana aggiornata.');
     }
-    startApp();
+    setItalianLanguage();
   } catch (e) {
     console.error('\nErrore: ' + explain(e));
     process.exit(1);
   }
+  if (process.env.LOCALAPPDATA) {
+    try {
+      saveFiles();
+      if (isWindows) installShortcut();
+      console.log('Sul desktop trovi l\'icona "RL Career Hub (italiano)": apri sempre l\'app da lì, così l\'italiano si aggiorna e torna da solo dopo ogni aggiornamento.');
+    } catch (e) {
+      console.error('Non sono riuscito a creare l\'icona sul desktop: l\'italiano è installato, ma dopo un aggiornamento dell\'app dovrai rilanciare questo file.');
+    }
+  }
+  startApp();
 }
 
 if (!fs.existsSync(asarPath)) {
