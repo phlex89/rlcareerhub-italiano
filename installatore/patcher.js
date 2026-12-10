@@ -5,16 +5,23 @@ const path = require('path');
 const crypto = require('crypto');
 const cp = require('child_process');
 
-const [selfPath, appDir, mode] = process.argv.slice(1);
-const itText = sezioni[2].replace(/^\r?\n/, '');
+const VERSIONE = '__VERSIONE__';
+const MARKER = '//' + '@@SEZIONE@@';
+const RELEASE_API = 'https://api.github.com/repos/phlex89/rlcareerhub-italiano/releases/latest';
+const ASSET = 'RL-Career-Hub-italiano.cmd';
+const fromCmd = typeof sezioni !== 'undefined';
+const [, appDir, mode] = process.argv.slice(1);
+const installDir = path.join(process.env.LOCALAPPDATA || '', 'RL Career Hub Italiano');
+let patcherCode = fromCmd ? sezioni[1].replace(/^\r?\n/, '') : fs.readFileSync(__filename, 'utf8');
+let itText = fromCmd ? sezioni[2].replace(/^\r?\n/, '') : fs.readFileSync(path.join(__dirname, 'it.js'), 'utf8');
+let version = VERSIONE;
 const EXE = 'RL Career Hub.exe';
 const exePath = path.join(appDir, EXE);
 const asarPath = path.join(appDir, 'resources', 'app.asar');
 const isWindows = process.platform === 'win32';
 
 function fail(msg) {
-  console.error('\nErrore: ' + msg);
-  process.exit(1);
+  throw new Error(msg);
 }
 
 function sha256(buf) {
@@ -143,21 +150,46 @@ function setItalianLanguage() {
   }
 }
 
+function saveFiles() {
+  fs.mkdirSync(installDir, { recursive: true });
+  fs.writeFileSync(path.join(installDir, 'it.js'), itText);
+  fs.writeFileSync(path.join(installDir, 'patcher.js'), patcherCode);
+}
+
 function installShortcut() {
-  const dir = path.join(process.env.LOCALAPPDATA, 'RL Career Hub Italiano');
-  fs.mkdirSync(dir, { recursive: true });
-  const target = path.join(dir, 'RL Career Hub in italiano.cmd');
-  if (path.resolve(selfPath) !== path.resolve(target)) fs.copyFileSync(selfPath, target);
+  const q = s => s.replace(/'/g, "''");
+  const args = `/c set ELECTRON_RUN_AS_NODE=1&& "${exePath}" "${path.join(installDir, 'patcher.js')}" "${appDir}" avvia`;
   const ps = [
     "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'RL Career Hub (italiano).lnk'))",
-    `$s.TargetPath='${target.replace(/'/g, "''")}'`,
-    "$s.Arguments='/avvia'",
-    `$s.WorkingDirectory='${dir.replace(/'/g, "''")}'`,
-    `$s.IconLocation='${exePath.replace(/'/g, "''")},0'`,
+    `$s.TargetPath='${q(process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe')}'`,
+    `$s.Arguments='${q(args)}'`,
+    `$s.WorkingDirectory='${q(appDir)}'`,
+    `$s.IconLocation='${q(exePath)},0'`,
     '$s.WindowStyle=7',
     '$s.Save()',
   ].join(';');
   cp.execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps], { stdio: 'ignore' });
+}
+
+async function downloadUpdate() {
+  try {
+    const headers = { 'User-Agent': 'rlcareerhub-italiano' };
+    const res = await fetch(RELEASE_API, { headers, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return;
+    const release = await res.json();
+    if (release.tag_name === 'v' + version) return;
+    const asset = (release.assets || []).find(a => a.name === ASSET);
+    if (!asset) return;
+    const text = await (await fetch(asset.browser_download_url, { headers, signal: AbortSignal.timeout(60000) })).text();
+    const parts = text.split(MARKER);
+    const found = parts.length === 3 && parts[1].match(/const VERSIONE = '([^']+)';/);
+    if (!found || found[1] === version || !parts[2].includes("['it'] = pack")) return;
+    patcherCode = parts[1].replace(/^\r?\n/, '');
+    itText = parts[2].replace(/^\r?\n/, '');
+    version = found[1];
+    saveFiles();
+    console.log('Traduzione aggiornata alla versione ' + version);
+  } catch (e) {}
 }
 
 function startApp() {
@@ -167,29 +199,47 @@ function startApp() {
   cp.spawn(exePath, [], { cwd: appDir, env, detached: true, stdio: 'ignore' }).unref();
 }
 
-if (!fs.existsSync(asarPath)) fail('RL Career Hub non trovato in ' + appDir);
+function explain(e) {
+  if (e.code === 'EBUSY' || e.code === 'EPERM' || e.code === 'EACCES') return 'non riesco a modificare i file di RL Career Hub. Chiudi il gioco e l\'app e riprova; se l\'app è installata in "Programmi", fai clic destro su questo file e scegli "Esegui come amministratore".';
+  return e.message;
+}
 
-try {
-  if (mode === 'avvia') {
+async function launch() {
+  try {
+    await downloadUpdate();
     if (!isUpToDate()) {
-      console.log('Rimetto l\'italiano dopo l\'aggiornamento...');
+      console.log('Applico la traduzione italiana...');
       closeApp();
       patch();
     }
-    startApp();
-  } else {
+  } catch (e) {
+    console.error(explain(e));
+  }
+  startApp();
+}
+
+function install() {
+  try {
     console.log('RL Career Hub trovato in ' + appDir);
     closeApp();
     if (isUpToDate()) console.log('L\'italiano è già installato e aggiornato.');
     else console.log(patch() ? 'Italiano installato.' : 'Traduzione italiana aggiornata.');
     setItalianLanguage();
+    if (process.env.LOCALAPPDATA) saveFiles();
     if (isWindows) {
       installShortcut();
-      console.log('Sul desktop trovi l\'icona "RL Career Hub (italiano)": aprilo sempre da lì, così dopo ogni aggiornamento l\'italiano torna da solo.');
+      console.log('Sul desktop trovi l\'icona "RL Career Hub (italiano)": apri sempre l\'app da lì, così l\'italiano si aggiorna e torna da solo dopo ogni aggiornamento.');
     }
     startApp();
+  } catch (e) {
+    console.error('\nErrore: ' + explain(e));
+    process.exit(1);
   }
-} catch (e) {
-  if (e.code === 'EBUSY' || e.code === 'EPERM' || e.code === 'EACCES') fail('non riesco a modificare i file di RL Career Hub. Chiudi il gioco e l\'app e riprova; se l\'app è installata in "Programmi", fai clic destro su questo file e scegli "Esegui come amministratore".');
-  fail(e.message);
 }
+
+if (!fs.existsSync(asarPath)) {
+  console.error('\nErrore: RL Career Hub non trovato in ' + appDir);
+  process.exit(1);
+}
+if (mode === 'avvia') launch();
+else install();
