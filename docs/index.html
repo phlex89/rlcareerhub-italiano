@@ -108,13 +108,21 @@ code { background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; 
 footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.08); color: var(--tenue); font-size: 14px; line-height: 1.6; text-align: center; }
 footer a { color: var(--blu-luce); }
 
-.barra { max-width: 960px; margin: 0 auto; padding: 16px 20px 0; display: flex; justify-content: flex-end; }
+.barra {
+  max-width: 960px; margin: 16px auto 0; padding: 10px 10px 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  border-radius: 999px; background: rgba(255,221,0,.06); border: 1px solid rgba(255,221,0,.22);
+}
+.barra p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--tenue); }
+.barra p strong { color: #ffe866; }
+.caffe { flex-shrink: 0; }
+@media (max-width: 640px) { .barra { margin: 12px 12px 0; border-radius: 16px; flex-direction: column; text-align: center; padding: 14px; } }
 .caffe {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
-  font-size: 14px; font-weight: 800; text-decoration: none; color: #1a1205; background: #ffdd00;
-  box-shadow: 0 4px 16px rgba(255,221,0,.2); transition: transform .15s ease, box-shadow .15s ease;
+  font-size: 14px; font-weight: 800; text-decoration: none; color: #10131f;
+  background: linear-gradient(90deg, #3ccf7f 0%, #ffffff 42%, #ffffff 58%, #ff6b70 100%);
+  box-shadow: 0 4px 18px rgba(60,207,127,.25), 0 4px 18px rgba(255,107,112,.25); transition: transform .15s ease, box-shadow .15s ease;
 }
-.caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,221,0,.35); }
+.caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60,207,127,.4), 0 8px 24px rgba(255,107,112,.4); }
 .caffe:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { .scarica { animation: none; } html { scroll-behavior: auto; } }
@@ -123,7 +131,7 @@ footer a { color: var(--blu-luce); }
 <body>
 <div class="tricolore"></div>
 <div class="campo" aria-hidden="true"></div>
-<nav class="barra"><a class="caffe" href="https://buymeacoffee.com/phlex89" target="_blank" rel="noopener" title="La traduzione è gratis: se ti è utile, offrimi un caffè">☕ Offrimi un caffè</a></nav>
+<nav class="barra"><p><strong>Questa traduzione la porto avanti da solo</strong>, nel tempo libero: a ogni aggiornamento della mod ci sono nuove frasi da tradurre. Se ti piace giocare in italiano, un caffè mi aiuta a continuare.</p><a class="caffe" href="https://buymeacoffee.com/phlex89" target="_blank" rel="noopener">☕ Offrimi un caffè</a></nav>
 <main>
   <header class="eroe">
     <span class="etichetta">Traduzione non ufficiale</span>
