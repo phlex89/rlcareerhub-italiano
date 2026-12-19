@@ -47,7 +47,7 @@ body {
 .tricolore { height: 5px; background: linear-gradient(90deg, var(--verde) 0 33.3%, #fff 33.3% 66.6%, var(--rosso) 66.6%); }
 main { max-width: 960px; margin: 0 auto; padding: 0 20px 64px; }
 
-.eroe { text-align: center; padding: 72px 0 40px; }
+.eroe { text-align: center; padding: 40px 0 40px; }
 .etichetta {
   display: inline-block; padding: 6px 14px; border-radius: 999px;
   font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700;
@@ -108,15 +108,14 @@ code { background: rgba(255,255,255,.08); padding: 2px 6px; border-radius: 6px; 
 footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.08); color: var(--tenue); font-size: 14px; line-height: 1.6; text-align: center; }
 footer a { color: var(--blu-luce); }
 
+.barra { max-width: 960px; margin: 0 auto; padding: 16px 20px 0; display: flex; justify-content: flex-end; }
 .caffe {
-  display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 22px; border-radius: 12px;
-  font-weight: 800; text-decoration: none; color: #1a1205; background: #ffdd00;
-  box-shadow: 0 6px 24px rgba(255,221,0,.25); transition: transform .15s ease, box-shadow .15s ease;
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  font-size: 14px; font-weight: 800; text-decoration: none; color: #1a1205; background: #ffdd00;
+  box-shadow: 0 4px 16px rgba(255,221,0,.2); transition: transform .15s ease, box-shadow .15s ease;
 }
-.caffe:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,221,0,.4); }
-.caffe:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.sostieni { text-align: center; margin-top: 56px; padding: 28px 20px; border-radius: var(--tondo); background: rgba(255,221,0,.05); border: 1px solid rgba(255,221,0,.2); }
-.sostieni p { margin: 0; color: var(--tenue); line-height: 1.55; }
+.caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,221,0,.35); }
+.caffe:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { .scarica { animation: none; } html { scroll-behavior: auto; } }
 </style>
@@ -124,6 +123,7 @@ footer a { color: var(--blu-luce); }
 <body>
 <div class="tricolore"></div>
 <div class="campo" aria-hidden="true"></div>
+<nav class="barra"><a class="caffe" href="https://buymeacoffee.com/phlex89" target="_blank" rel="noopener" title="La traduzione è gratis: se ti è utile, offrimi un caffè">☕ Offrimi un caffè</a></nav>
 <main>
   <header class="eroe">
     <span class="etichetta">Traduzione non ufficiale</span>
@@ -172,11 +172,6 @@ footer a { color: var(--blu-luce); }
       <summary>Voglio tornare all'inglese</summary>
       <p>Scegli <strong>English</strong> dal menu delle lingue dell'app. La copia originale resta in <code>resources\app.asar.originale</code>.</p>
     </details>
-  </section>
-
-  <section class="sostieni">
-    <p>La traduzione è gratis e lo resterà. Se ti è utile, puoi offrirmi un caffè per il lavoro di traduzione.</p>
-    <a class="caffe" href="https://buymeacoffee.com/phlex89" target="_blank" rel="noopener">☕ Offrimi un caffè</a>
   </section>
 
   <footer>
