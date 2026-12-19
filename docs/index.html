@@ -65,15 +65,20 @@ h1 .arancio { color: var(--arancio); text-shadow: 0 0 28px rgba(255,138,31,.6); 
   position: relative; display: inline-flex; align-items: center; gap: 14px;
   margin-top: 36px; padding: 20px 38px; border-radius: 16px;
   font-size: 21px; font-weight: 800; text-decoration: none; text-transform: uppercase; letter-spacing: .03em;
-  color: #fff; background: linear-gradient(135deg, var(--blu) 0%, #4b5bff 50%, var(--arancio) 100%);
-  background-size: 200% 200%; animation: boost 4s ease infinite;
-  box-shadow: 0 10px 40px rgba(31,139,255,.45), 0 0 0 1px rgba(255,255,255,.15) inset;
+  color: #10131f; overflow: hidden;
+  background: linear-gradient(90deg, #1fbf68 0%, #ffffff 40%, #ffffff 60%, #ff4f58 100%);
+  box-shadow: 0 10px 34px rgba(31,191,104,.35), 0 10px 34px rgba(255,79,88,.35), 0 0 0 1px rgba(255,255,255,.3) inset;
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.scarica:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 16px 50px rgba(255,138,31,.5), 0 0 0 1px rgba(255,255,255,.25) inset; }
+.scarica::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%);
+  transform: translateX(-100%); animation: luce 3.5s ease-in-out infinite;
+}
+.scarica:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 16px 44px rgba(31,191,104,.5), 0 16px 44px rgba(255,79,88,.5), 0 0 0 1px rgba(255,255,255,.4) inset; }
 .scarica:focus-visible { outline: 3px solid var(--arancio-luce); outline-offset: 4px; }
 .scarica svg { width: 26px; height: 26px; }
-@keyframes boost { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes luce { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 .nota-scarica { margin-top: 14px; font-size: 14px; color: var(--tenue); }
 
 .passi { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-top: 56px; }
@@ -125,7 +130,7 @@ footer a { color: var(--blu-luce); }
 .caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60,207,127,.4), 0 8px 24px rgba(255,107,112,.4); }
 .caffe:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-@media (prefers-reduced-motion: reduce) { .scarica { animation: none; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { .scarica::after { animation: none; display: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
