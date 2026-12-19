@@ -2,6 +2,8 @@
 
 Traduzione italiana non ufficiale di [RL Career Hub](https://github.com/Elekid123/RLCareerHub-releases), la modalità carriera per Rocket League.
 
+Pagina per scaricarla: https://phlex89.github.io/rlcareerhub-italiano/
+
 ## Installazione
 
 1. Scarica [RL-Career-Hub-italiano.cmd](https://github.com/phlex89/rlcareerhub-italiano/releases/latest/download/RL-Career-Hub-italiano.cmd).
