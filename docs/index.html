@@ -123,11 +123,10 @@ footer a { color: var(--blu-luce); }
 @media (max-width: 640px) { .barra { margin: 12px 12px 0; border-radius: 16px; flex-direction: column; text-align: center; padding: 14px; } }
 .caffe {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
-  font-size: 14px; font-weight: 800; text-decoration: none; color: #10131f;
-  background: linear-gradient(90deg, #3ccf7f 0%, #ffffff 42%, #ffffff 58%, #ff6b70 100%);
-  box-shadow: 0 4px 18px rgba(60,207,127,.25), 0 4px 18px rgba(255,107,112,.25); transition: transform .15s ease, box-shadow .15s ease;
+  font-size: 14px; font-weight: 800; text-decoration: none; color: #1a1205; background: #ffdd00;
+  box-shadow: 0 4px 16px rgba(255,221,0,.2); transition: transform .15s ease, box-shadow .15s ease;
 }
-.caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(60,207,127,.4), 0 8px 24px rgba(255,107,112,.4); }
+.caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,221,0,.35); }
 .caffe:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) { .scarica::after { animation: none; display: none; } html { scroll-behavior: auto; } }
