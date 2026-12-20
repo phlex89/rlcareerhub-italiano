@@ -129,6 +129,27 @@ footer a { color: var(--blu-luce); }
 .caffe:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,221,0,.35); }
 .caffe:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
+.guida { list-style: none; margin: 0; padding: 0; counter-reset: g; }
+.guida > li {
+  counter-increment: g; position: relative; padding: 20px 22px 20px 74px; margin-bottom: 12px;
+  border-radius: var(--tondo); background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+}
+.guida > li::before {
+  content: counter(g); position: absolute; left: 20px; top: 18px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 900; font-style: italic; font-size: 18px;
+  background: linear-gradient(135deg, var(--blu), var(--arancio)); color: #fff;
+}
+.guida h3 { margin: 0 0 6px; font-size: 18px; }
+.guida p, .guida li li { margin: 0 0 8px; color: var(--tenue); line-height: 1.6; font-size: 15px; }
+.guida ul { margin: 4px 0 8px; padding-left: 18px; }
+.guida strong { color: var(--testo); }
+.guida a, .blocco p a { color: var(--blu-luce); }
+.guida p:last-child { margin-bottom: 0; }
+.intro-guida { color: var(--tenue); margin: 0 0 18px; line-height: 1.6; }
+.intro-guida strong { color: var(--testo); }
+.link-guida { display: inline-block; margin-top: 10px; font-size: 15px; color: var(--blu-luce); }
+@media (max-width: 640px) { .guida > li { padding: 64px 18px 18px; } }
+
 @media (prefers-reduced-motion: reduce) { .scarica::after { animation: none; display: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
@@ -146,6 +167,7 @@ footer a { color: var(--blu-luce); }
       Scarica l'italiano
     </a>
     <p class="nota-scarica">Per Windows · serve RL Career Hub già installato</p>
+    <a class="link-guida" href="#guida">Prima volta? Ecco la guida per installare tutto →</a>
   </header>
 
   <div class="passi">
@@ -166,6 +188,39 @@ footer a { color: var(--blu-luce); }
     </article>
   </div>
 
+  <section class="blocco" id="guida">
+    <h2>Guida completa all'installazione</h2>
+    <p class="intro-guida">Se parti da zero, fai i passi in quest'ordine. Serve un PC Windows con <strong>Rocket League</strong> installato da Steam o da Epic Games e aperto almeno una volta.</p>
+    <ol class="guida">
+      <li>
+        <h3>Installa BakkesMod</h3>
+        <p>Scaricalo da <a href="https://bakkesmod.com/download" target="_blank" rel="noopener">bakkesmod.com</a>, installalo e aprilo una volta, così si aggiorna da solo. RL Career Hub lo usa per registrare i risultati delle partite della carriera: senza, le partite non vengono salvate.</p>
+        <p>Non devi avviarlo tu ogni volta: per le partite della carriera ci pensa RL Career Hub, che apre Rocket League offline e senza anticheat.</p>
+      </li>
+      <li>
+        <h3>Installa RL Career Hub</h3>
+        <p>Dalla <a href="https://github.com/Elekid123/RLCareerHub-releases/releases/latest" target="_blank" rel="noopener">pagina delle versioni</a> scarica il file <strong>RLCareerHub-Setup-….exe</strong> e aprilo. Se Windows avvisa, clicca «Ulteriori informazioni» e poi «Esegui comunque». L'app poi si aggiorna da sola.</p>
+      </li>
+      <li>
+        <h3>Configura l'app al primo avvio</h3>
+        <p>Apri la scheda <strong>Configurazione</strong> (in inglese <em>Setup</em>) e risolvi i controlli in rosso:</p>
+        <ul>
+          <li><strong>Rocket League non trovato:</strong> usa «Scegli l'eseguibile di Steam» o «di Epic» e indica <code>RocketLeague.exe</code> nella cartella <code>Binaries\Win64</code> del gioco.</li>
+          <li><strong>Bot della community:</strong> premi <strong>Installa bot</strong>. Scarica i bot di RLBot (Nexto e gli altri), che giocano contro di te e nella tua squadra: qualche centinaio di MB, fino a circa 1 GB con tutti i bot dei pro.</li>
+          <li><strong>BakkesMod in rosso:</strong> aprilo una volta, lascialo finire e premi <strong>Ricontrolla</strong> o <strong>Ripara</strong>.</li>
+        </ul>
+      </li>
+      <li>
+        <h3>Metti l'italiano</h3>
+        <p>Scarica il file con il pulsante in cima alla pagina e segui i 3 passi più sopra. Da quel momento apri l'app solo dall'icona <strong>RL Career Hub (italiano)</strong>.</p>
+      </li>
+      <li>
+        <h3>Gioca la prima partita</h3>
+        <p>Chiudi Rocket League se l'hai aperto normalmente, poi premi <strong>Gioca la partita</strong> nell'app. Se compare la richiesta dell'anticheat, premi <strong>No</strong> e arriva al menu principale: la partita parte da sola.</p>
+      </li>
+    </ol>
+  </section>
+
   <section class="blocco">
     <h2>Se qualcosa non va</h2>
     <details>
@@ -183,6 +238,18 @@ footer a { color: var(--blu-luce); }
     <details>
       <summary>Voglio tornare all'inglese</summary>
       <p>Scegli <strong>English</strong> dal menu delle lingue dell'app. La copia originale resta in <code>resources\app.asar.originale</code>.</p>
+    </details>
+    <details>
+      <summary>«Easy Anti-Cheat» blocca l'avvio di Rocket League</summary>
+      <p>Chiudi gli altri giochi che usano Easy Anti-Cheat e riprova. Se Windows chiede se RL Career Hub può fermarlo, premi Sì. Se non si sblocca, riavvia il PC.</p>
+    </details>
+    <details>
+      <summary>Windows o l'antivirus bloccano i bot</summary>
+      <p>Smart App Control o alcuni antivirus non lasciano partire i bot di RLBot. Aggiungi un'eccezione per la cartella di RL Career Hub nell'antivirus, poi in Configurazione premi <strong>Ripara</strong>.</p>
+    </details>
+    <details>
+      <summary>Altri problemi con l'app</summary>
+      <p>In Configurazione premi <strong>Copia diagnostica</strong> e manda il testo allo sviluppatore di RL Career Hub dalla sua <a href="https://github.com/Elekid123/RLCareerHub-releases/issues" target="_blank" rel="noopener">pagina delle segnalazioni</a>. Per i problemi con la traduzione, invece, scrivi <a href="https://github.com/phlex89/rlcareerhub-italiano/issues" target="_blank" rel="noopener">qui</a>.</p>
     </details>
   </section>
 
